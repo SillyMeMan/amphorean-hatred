@@ -2,9 +2,12 @@ package net.vinh.hatred.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.vinh.hatred.client.animation.*;
+import net.vinh.hatred.client.renderer.CasterProbeRenderer;
+import net.vinh.hatred.entity.HatredEntities;
 import net.vinh.hatred.internal.AutoRegistry;
 import net.vinh.hatred.networking.packet.*;
 import net.vinh.hatred.util.C2SKeyBindingHelper;
@@ -44,5 +47,7 @@ public class AmphoreanHatredClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(AnimationS2CPacket.ID, AnimationS2CPacket::handle);
 
         C2SKeyBindingHelper.initializeClient();
+
+        EntityRendererRegistry.register(HatredEntities.CASTER_PROBE, CasterProbeRenderer::new);
     }
 }

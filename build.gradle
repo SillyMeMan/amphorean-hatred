@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
+	id 'net.vinh.hatred-build-tools' version "2.0.3"
 }
 
 version = project.mod_version
@@ -84,11 +85,15 @@ publishing {
 		}
 	}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
 	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
+		maven {
+			name = 'Repsy'
+			url = uri('https://repo.repsy.io/mvn/cyresemisq/maven/')
+
+			credentials {
+				username = findProperty('repsyUsername')
+				password = findProperty('repsyPassword')
+			}
+		}
 	}
 }

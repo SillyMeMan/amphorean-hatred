@@ -31,7 +31,9 @@ public interface LivingEntityAccessor {
     boolean hatred$invokeTryUseTotem(DamageSource source);
 
     @Accessor("HEALTH")
-    TrackedData<Float> hatred$accessHealth();
+    static TrackedData<Float> hatred$accessHealth() {
+        throw new AssertionError();
+    }
 
     @Accessor("lastDamageTaken")
     float hatred$accessLastDamageTaken();

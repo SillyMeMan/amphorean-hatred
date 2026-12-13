@@ -9,7 +9,7 @@ import net.minecraft.util.crash.CrashException;
 import net.minecraft.util.crash.CrashReport;
 import net.minecraft.util.crash.CrashReportSection;
 import net.vinh.hatred.cca.ModComponents;
-import net.vinh.hatred.exception.ManuallyThrownCrashException;
+import net.vinh.hatred.exception.ManuallyTriggeredCrashException;
 import net.vinh.hatred.client.animation.AnimationManager;
 import net.vinh.hatred.client.camera.ScreenshakeController;
 import net.vinh.hatred.internal.util.ClientCrashHandler;
@@ -33,7 +33,7 @@ public class MinecraftClientMixin {
         ScreenshakeController.tick();
 
         if(ClientCrashHandler.shouldCrash) {
-            CrashReport crashReport = new CrashReport(ClientCrashHandler.reason, new ManuallyThrownCrashException(ClientCrashHandler.reason));
+            CrashReport crashReport = new CrashReport(ClientCrashHandler.reason, new ManuallyTriggeredCrashException(ClientCrashHandler.reason));
             CrashReportSection crashReportSection = crashReport.addElement("Crash details");
             WinNativeModuleUtil.addDetailTo(crashReportSection);
             throw new CrashException(crashReport);

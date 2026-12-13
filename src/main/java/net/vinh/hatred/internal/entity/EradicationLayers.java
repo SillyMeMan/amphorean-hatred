@@ -57,7 +57,7 @@ public final class EradicationLayers {
     static EradicationResult layerThree(LivingEntity target, Text deathMessage) {
         if(!(target.getWorld() instanceof ServerWorld)) return EradicationResult.INVALID_SIDE;
 
-        target.getDataTracker().set(((LivingEntityAccessor) target).hatred$accessHealth(), 0f);
+        target.getDataTracker().set(LivingEntityAccessor.hatred$accessHealth(), 0f);
         if(target.isDead()) {
             target.getDamageTracker().onDamage(new ContextAwareDamageSource(Utils.Conversion.getEntryFromKey(target.getWorld(), DamageTypes.INDIRECT_MAGIC), getDamageContext(target.getWorld(), deathMessage)), 0f);
 

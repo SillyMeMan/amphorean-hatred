@@ -20,27 +20,17 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Injected into {@link World} via Loom's Interface Injection. Most of these methods are server-side only and attempting to run these methods on client-side will crash the game with a {@link ClassCastException}
+ * Injected into {@link World} via Loom's Interface Injection.
  */
 public interface WorldInjectionAccess {
-    default ScheduledTask schedule(long delay, Runnable action) {
-        ServerWorld self = (ServerWorld) this;
-        return Schedulers.world(self).schedule(delay, action);
-    }
-
-    default ScheduledTask scheduleRepeating(long interval, Runnable action) {
-        ServerWorld self = (ServerWorld) this;
-        return Schedulers.world(self).scheduleRepeating(interval, action);
-    }
-
     default HitResult rayMarchFromEyes(RayMarchAction action, LivingEntity entity, int maxRange, RaycastContext.ShapeType shapeType, RaycastContext.FluidHandling fluidHandling) {
-        ServerWorld world = (ServerWorld) this;
+        World world = (World) this;
 
         return RaycastMath.rayMarchFromEyes(action, world, entity, maxRange, shapeType, fluidHandling);
     }
 
     default HitResult raycastFromEyes(RaycastAction action, LivingEntity entity, int maxRange, RaycastContext.ShapeType shapeType, RaycastContext.FluidHandling fluidHandling) {
-        ServerWorld world = (ServerWorld) this;
+        World world = (World) this;
 
         return RaycastMath.raycastFromEyes(action, world, entity, maxRange, shapeType, fluidHandling);
     }

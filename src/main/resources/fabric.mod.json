@@ -55,14 +55,12 @@
 			],
 			"net/minecraft/class_1937": [
 				"net/vinh/hatred/internal/world/WorldInjectionAccess"
+			],
+			"net/minecraft/class_3218": [
+				"net/vinh/hatred/internal/world/ServerWorldInjectionAccess"
 			]
 		},
-		"hatred:registry": {
-			"common": [
-				"net.vinh.hatred.impl.HatredExamples",
-				"net.vinh.hatred.entity.HatredEntities"
-			]
-		},
+		"hatred:registry": "hatred-registries.json",
 		"cardinal-components": [
 			"hatred:living_component",
 			"hatred:entity_component",

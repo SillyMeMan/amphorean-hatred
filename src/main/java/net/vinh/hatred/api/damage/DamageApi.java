@@ -107,7 +107,7 @@ public final class DamageApi {
 
         if (healthDamage > 0.0F) {
             target.getDamageTracker().onDamage(source, healthDamage);
-            target.getDataTracker().set(accessor.hatred$accessHealth(), newHealth);
+            target.getDataTracker().set(LivingEntityAccessor.hatred$accessHealth(), newHealth);
             target.emitGameEvent(GameEvent.ENTITY_DAMAGE);
         }
 

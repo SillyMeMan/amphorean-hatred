@@ -6,7 +6,7 @@ import net.minecraft.util.crash.CrashException;
 import net.minecraft.util.crash.CrashReport;
 import net.minecraft.util.crash.CrashReportSection;
 import net.vinh.hatred.api.client.screen.HudTextManager;
-import net.vinh.hatred.exception.ManuallyThrownCrashException;
+import net.vinh.hatred.exception.ManuallyTriggeredCrashException;
 import net.vinh.hatred.internal.util.ServerCrashHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,7 +24,7 @@ public abstract class MinecraftServerMixin {
         HudTextManager.tick(server);
 
         if(ServerCrashHandler.shouldCrash) {
-            CrashReport crashReport = new CrashReport(ServerCrashHandler.reason, new ManuallyThrownCrashException(ServerCrashHandler.reason));
+            CrashReport crashReport = new CrashReport(ServerCrashHandler.reason, new ManuallyTriggeredCrashException(ServerCrashHandler.reason));
             CrashReportSection crashReportSection = crashReport.addElement("Crash details");
             WinNativeModuleUtil.addDetailTo(crashReportSection);
             throw new CrashException(crashReport);

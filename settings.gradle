@@ -6,17 +6,9 @@ pluginManagement {
         }
         mavenCentral()
         gradlePluginPortal()
-        maven { url = 'https://jitpack.io' }
+        maven {
+            url = 'https://repo.repsy.io/mvn/cyresemisq/maven/'
+        }
     }
-
-    if (System.getenv('JITPACK') != 'true') {
-        includeBuild('gradle-plugin')
-    }
-}
-
-include 'processor'
-
-if (System.getenv('JITPACK') == 'true') {
-    include 'gradle-plugin'
 }
 
