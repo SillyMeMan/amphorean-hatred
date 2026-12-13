@@ -1,7 +1,6 @@
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
-	id 'net.vinh.hatred-build-tools' version "2.0.3"
 }
 
 version = project.mod_version
@@ -44,6 +43,10 @@ dependencies {
 	include "dev.onyxstudios.cardinal-components-api:cardinal-components-world:${project.cca_version}"
 
 	modImplementation fileTree(dir: "libs", includes: ['*.jar'])
+}
+
+tasks.named('jar') {
+	duplicatesStrategy = DuplicatesStrategy.FAIL
 }
 
 processResources {
