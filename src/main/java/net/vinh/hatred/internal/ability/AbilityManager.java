@@ -35,7 +35,7 @@ public final class AbilityManager {
 
     public boolean hasExecution(Entity caster, Identifier abilityId) {
         return abilityId != null && executions.stream().anyMatch(execution ->
-                execution.caster() == caster
+                execution.context().caster() == caster
                         && execution.abilityId().equals(abilityId)
                         && !execution.isCancelled()
                         && !execution.isFinished()
@@ -48,7 +48,7 @@ public final class AbilityManager {
 
     public void cancel(Entity caster, Identifier abilityId, boolean triggerCallback) {
         for (AbilityExecution execution : List.copyOf(executions)) {
-            if (execution.caster() == caster && execution.abilityId().equals(abilityId)) {
+            if (execution.context().caster() == caster && execution.abilityId().equals(abilityId)) {
                 execution.cancel(triggerCallback);
             }
         }
@@ -56,7 +56,7 @@ public final class AbilityManager {
 
     public void cancelAll(Entity caster, boolean triggerCallback) {
         for (AbilityExecution execution : List.copyOf(executions)) {
-            if (execution.caster() == caster) {
+            if (execution.context().caster() == caster) {
                 execution.cancel(triggerCallback);
             }
         }
@@ -65,7 +65,7 @@ public final class AbilityManager {
     public Optional<AbilityExecution> getExecution(Entity caster, Identifier abilityId) {
         return abilityId != null ? executions.stream().filter(
                 execution ->
-                        execution.caster() == caster
+                        execution.context().caster() == caster
                                 && execution.abilityId().equals(abilityId)
                                 && !execution.isCancelled()
                                 && !execution.isFinished()
@@ -74,7 +74,7 @@ public final class AbilityManager {
 
     public boolean hasActiveExecution(Entity caster) {
         return executions.stream().anyMatch(execution ->
-                execution.caster() == caster
+                execution.context().caster() == caster
                         && !execution.isCancelled()
                         && !execution.isFinished()
         );
@@ -104,7 +104,7 @@ public final class AbilityManager {
             return;
         }
 
-        Entity caster = execution.caster();
+        Entity caster = execution.context().caster();
 
         try {
             long cooldown = execution.isCancelled()
@@ -112,7 +112,7 @@ public final class AbilityManager {
                     : execution.ability().cooldown();
 
             if(execution.isFinished()) {
-                execution.ability().onFinished(caster, execution.args());
+                execution.ability().onFinished(execution.context(), execution.args());
             }
 
             if (caster.getServer() != null) {

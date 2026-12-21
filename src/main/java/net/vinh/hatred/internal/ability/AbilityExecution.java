@@ -4,14 +4,16 @@ import net.minecraft.entity.Entity;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.api.ability.Ability;
 import net.vinh.hatred.api.ability.AbilityTimeline;
+import net.vinh.hatred.api.ability.CastContext;
 import net.vinh.hatred.api.util.Args;
+import net.vinh.hatred.internal.entity.EntityInjectionAccess;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public final class AbilityExecution implements AbilityTimeline {
-    private final Entity caster;
+    private final CastContext context;
     private final Ability ability;
     private final Identifier abilityId;
     private final Args args;
@@ -26,19 +28,19 @@ public final class AbilityExecution implements AbilityTimeline {
     private boolean cancellationCallbackRun;
 
     public AbilityExecution(
-            Entity caster,
+            CastContext context,
             Ability ability,
             Identifier abilityId,
             Args args
     ) {
-        this.caster = caster;
+        this.context = context;
         this.ability = ability;
         this.abilityId = abilityId;
         this.args = args.toImmutable();
     }
 
     public void initialize() {
-        ability.cast(this, this.caster, args);
+        ability.cast(this, context, args);
         keyframes.sort(Comparator.comparingLong(Keyframe::tick));
     }
 
@@ -87,10 +89,21 @@ public final class AbilityExecution implements AbilityTimeline {
         this.elapsedTicks = tick;
     }
 
+    @Override
+    public boolean interact(Entity entity, Object input) {
+        if (cancelled || finished) {
+            return false;
+        }
+
+        return ability.interact(context, args, entity, input);
+    }
+
     void tick() {
         if (cancelled || finished) {
             return;
         }
+
+        ability.tick(context, args);
 
         for (Keyframe keyframe : keyframes) {
             if (cancelled || finished) {
@@ -108,6 +121,7 @@ public final class AbilityExecution implements AbilityTimeline {
 
         if (elapsedTicks >= ability.duration()) {
             finished = true;
+            EntityInjectionAccess.dealSelfDamage(context.caster(), ability.getProperties(), ability.getProperties().getEndingSelfDamage());
             return;
         }
 
@@ -121,14 +135,16 @@ public final class AbilityExecution implements AbilityTimeline {
 
         cancelled = true;
 
+        EntityInjectionAccess.dealSelfDamage(context.caster(), ability.getProperties(), ability.getProperties().getInterruptedSelfDamage());
+
         if (triggerCallback && !cancellationCallbackRun) {
             cancellationCallbackRun = true;
-            ability.onCancelled(caster, this.args);
+            ability.onCancelled(context, this.args);
         }
     }
 
-    public Entity caster() {
-        return caster;
+    public CastContext context() {
+        return context;
     }
 
     public Ability ability() {

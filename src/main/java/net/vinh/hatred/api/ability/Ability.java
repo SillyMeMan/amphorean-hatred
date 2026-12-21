@@ -1,52 +1,60 @@
 package net.vinh.hatred.api.ability;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 import net.vinh.hatred.api.util.Args;
 import net.vinh.hatred.api.registry.HatredRegistries;
 import net.vinh.hatred.internal.ability.AbstractAbility;
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 public class Ability extends AbstractAbility {
-    private final int cooldown;
-    private final int interruptCooldown;
-    private final long duration;
+    private final Properties properties;
 
     private @Nullable String translationKey;
 
-    public Ability(int cooldown, int interruptCooldown, long duration) {
-        if(cooldown < 0 || interruptCooldown < 0 || duration < 0) throw new IllegalArgumentException("No constructor arguments can be negative");
-
-        this.cooldown = cooldown;
-        this.interruptCooldown = interruptCooldown;
-        this.duration = duration;
+    public Ability(Properties properties) {
+        this.properties = properties;
     }
 
     @Override
-    public Args preCast(Entity caster) {
+    public Args preCast(CastContext context) {
         return Args.ofImmutable();
     }
 
     @Override
-    public void cast(AbilityTimeline timeline, Entity caster, Args args) {
+    public void cast(AbilityTimeline timeline, CastContext context, Args args) {
 
+    }
+
+    @Override
+    public void tick(CastContext context, Args args) {
+
+    }
+
+    @Override
+    public boolean interact(CastContext context, Args args, Entity entity, Object input) {
+        return false;
     }
 
     @Override
     public final int cooldown() {
-        return cooldown;
+        return properties.getCooldown();
     }
 
     @Override
     public final int interruptCooldown() {
-        return interruptCooldown;
+        return properties.getInterruptCooldown();
     }
 
     @Override
     public final long duration() {
-        return duration;
+        return properties.getDuration();
+    }
+
+    public Properties getProperties() {
+        return properties;
     }
 
     public Text getName() {

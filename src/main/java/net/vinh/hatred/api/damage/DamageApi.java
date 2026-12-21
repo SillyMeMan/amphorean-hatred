@@ -10,11 +10,12 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.event.GameEvent;
+import net.vinh.hatred.api.event.LivingEntityDamageEvents;
 import net.vinh.hatred.internal.entity.ContextAwareDamageSource;
 import net.vinh.hatred.mixin.accessor.LivingEntityAccessor;
 
 /**
- * The main implementation of the damage system. Injected into {@link Entity} via Loom's Interface Injection. Any mixins should target the methods in this class.
+ * The main implementation of the damage system. Injected into {@link Entity} via Loom's Interface Injection. Mixin injections should target the methods in this class.
  */
 public final class DamageApi {
     private DamageApi() {}
@@ -29,6 +30,8 @@ public final class DamageApi {
         boolean damageApplied = ctx.trueDamage() && target instanceof LivingEntity living ? applyTrueDamage(living, distributedDamage, ctx, source) : target.damage(source, distributedDamage);
 
         if(damageApplied) {
+            LivingEntityDamageEvents.NORMAL_DAMAGE_TAKEN.invoker().onNormalDamageTaken(target, distributedDamage);
+
             if(ctx.hitEffects() != null && target instanceof LivingEntity living) ctx.hitEffects().forEach(statusEffectInstance -> living.addStatusEffect(statusEffectInstance, ctx.attacker()));
 
             if(ctx.knockback() != null) {
@@ -109,6 +112,8 @@ public final class DamageApi {
             target.getDamageTracker().onDamage(source, healthDamage);
             target.getDataTracker().set(LivingEntityAccessor.hatred$accessHealth(), newHealth);
             target.emitGameEvent(GameEvent.ENTITY_DAMAGE);
+
+            LivingEntityDamageEvents.TRUE_DAMAGE_TAKEN.invoker().onTrueDamageTaken(target, effectiveDamage);
         }
 
         if (newHealth <= 0.0F && oldHealth > 0.0F) {

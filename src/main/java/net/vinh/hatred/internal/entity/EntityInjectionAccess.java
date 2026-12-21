@@ -1,10 +1,15 @@
 package net.vinh.hatred.internal.entity;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.api.ability.Ability;
 import net.vinh.hatred.api.ability.AbilityResult;
+import net.vinh.hatred.api.ability.CastContext;
+import net.vinh.hatred.api.ability.Properties;
+import net.vinh.hatred.api.builders.DamageContextBuilder;
 import net.vinh.hatred.api.damage.*;
 import net.vinh.hatred.api.registry.HatredRegistries;
 import net.vinh.hatred.api.util.Args;
@@ -12,6 +17,8 @@ import net.vinh.hatred.cca.ModComponents;
 import net.vinh.hatred.internal.ability.AbilityExecution;
 import net.vinh.hatred.internal.ability.AbilityManager;
 import net.vinh.hatred.internal.ability.Cooldowns;
+import net.vinh.hatred.util.Utils;
+import org.jetbrains.annotations.ApiStatus;
 
 import java.util.Optional;
 
@@ -87,9 +94,16 @@ public interface EntityInjectionAccess {
             return AbilityResult.FAIL;
         }
 
-        Args args = ability.preCast(entity).toImmutable();
+        CastContext context = new CastContext(
+                (ServerWorld) entity.getWorld(),
+                entity.getRotationVector(),
+                entity,
+                entity.getPos(),
+                entity.getBlockPos());
 
-        if(!ability.castCondition().test(entity, entity.getWorld(), args)) return AbilityResult.FAIL;
+        Args args = ability.preCast(context).toImmutable();
+
+        if(!ability.castCondition().test(context, args)) return AbilityResult.FAIL;
 
         AbilityManager manager = AbilityManager.get(server);
 
@@ -100,7 +114,7 @@ public interface EntityInjectionAccess {
         }
 
         AbilityExecution execution = new AbilityExecution(
-                entity,
+                context,
                 ability,
                 id,
                 args
@@ -109,6 +123,8 @@ public interface EntityInjectionAccess {
         try {
             execution.initialize();
             manager.start(execution);
+
+            dealSelfDamage(entity, ability.getProperties(), ability.getProperties().getStartingSelfDamage());
         } catch (RuntimeException exception) {
             execution.cancel(false);
             throw exception;
@@ -120,16 +136,16 @@ public interface EntityInjectionAccess {
         return AbilityResult.SUCCESS;
     }
 
+    default boolean interactWithAbility(Entity caster, Ability ability, Object input) {
+        Entity entity = (Entity) this;
+        Optional<AbilityExecution> execution = findExecution(caster, ability);
+        return execution.map(abilityExecution -> abilityExecution.interact(entity, input)).orElse(false);
+    }
+
     default boolean reverseAbilityTo(Ability ability, long tick) {
         Entity entity = (Entity) this;
-        if(entity.getWorld().isClient()) return false;
 
-        MinecraftServer server = entity.getServer();
-        if(server == null) return false;
-
-        Identifier id = HatredRegistries.ABILITY.getId(ability);
-
-        Optional<AbilityExecution> execution = AbilityManager.get(server).getExecution(entity, id);
+        Optional<AbilityExecution> execution = findExecution(entity, ability);
         if(execution.isEmpty()) return false;
 
         execution.get().reverseTo(tick);
@@ -139,18 +155,49 @@ public interface EntityInjectionAccess {
 
     default boolean skipAbilityTo(Ability ability, long tick) {
         Entity entity = (Entity) this;
-        if(entity.getWorld().isClient()) return false;
 
-        MinecraftServer server = entity.getServer();
-        if(server == null) return false;
-
-        Identifier id = HatredRegistries.ABILITY.getId(ability);
-
-        Optional<AbilityExecution> execution = AbilityManager.get(server).getExecution(entity, id);
+        Optional<AbilityExecution> execution = findExecution(entity, ability);
         if(execution.isEmpty()) return false;
 
         execution.get().skipTo(tick);
 
         return true;
+    }
+
+    private Optional<AbilityExecution> findExecution(Entity entity, Ability ability) {
+        if(entity.getWorld().isClient()) return Optional.empty();
+
+        MinecraftServer server = entity.getServer();
+        if(server == null) return Optional.empty();
+
+        Identifier id = HatredRegistries.ABILITY.getId(ability);
+
+        return AbilityManager.get(server).getExecution(entity, id);
+    }
+
+    @ApiStatus.Internal
+    static void dealSelfDamage(Entity entity, Properties properties, float damage) {
+        if(damage == 0f || Float.isInfinite(damage) || Float.isNaN(damage)) return;
+
+        if(damage < 0f) {
+            if(entity instanceof LivingEntity livingEntity) {
+                livingEntity.heal(Math.abs(damage));
+            }
+        }
+
+        DamageContextBuilder builder = Utils.Builders.contextBuilder()
+                .directSource(entity)
+                .trueDamage()
+                .alwaysDamageEnderDragons()
+                .bypassesArmor()
+                .bypassesCooldown()
+                .bypassesShield()
+                .bypassesResistance()
+                .bypassesEnchantments()
+                .type(Utils.Conversion.getEntryFromKey(entity.getWorld(), properties.getSelfDamageType()));
+
+        if(properties.nonFatalSelfDamage()) builder.nonFatal();
+
+        entity.damage(damage, builder.build());
     }
 }

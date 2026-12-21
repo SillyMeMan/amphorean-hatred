@@ -1,22 +1,24 @@
 package net.vinh.hatred.internal.ability;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
 import net.vinh.hatred.api.ability.AbilityTimeline;
-import net.vinh.hatred.api.misc.TriPredicate;
+import net.vinh.hatred.api.ability.CastContext;
 import net.vinh.hatred.api.util.Args;
 
-import java.util.function.Predicate;
+import java.util.function.BiPredicate;
 
 public abstract class AbstractAbility {
-    public abstract Args preCast(Entity caster);
+    public abstract Args preCast(CastContext context);
 
-    public abstract void cast(AbilityTimeline timeline, Entity caster, Args args);
+    public abstract void cast(AbilityTimeline timeline, CastContext context, Args args);
 
-    public TriPredicate<Entity, World, Args> castCondition() {
-        return (entity, world, args) -> true;
+    public abstract void tick(CastContext context, Args args);
+
+    public abstract boolean interact(CastContext context, Args args, Entity entity, Object input);
+
+    public BiPredicate<CastContext, Args> castCondition() {
+        return (context, args) -> true;
     }
 
     /**
@@ -30,11 +32,11 @@ public abstract class AbstractAbility {
         return null;
     }
 
-    public void onCancelled(Entity caster, Args args) {
+    public void onCancelled(CastContext context, Args args) {
 
     }
 
-    public void onFinished(Entity caster, Args args) {
+    public void onFinished(CastContext context, Args args) {
 
     }
 
