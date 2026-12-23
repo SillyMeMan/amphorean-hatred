@@ -19,13 +19,13 @@ public final class ServerPropertiesEditor {
 
     public static void setPropertyAndShutdownServer(MinecraftServer server, String key, String value, Text disconnectMessage) throws IOException {
         threadAssertion(server);
-        setProperty(server.getRunDirectory().toPath(), key, value);
+        setProperty(server.getRunDirectory(), key, value);
         disconnectAndShutdownServer(server, disconnectMessage);
     }
 
     public static void setPropertiesAndShutdownServer(MinecraftServer server, Map<String, String> properties, Text disconnectMessage) throws IOException {
         threadAssertion(server);
-        setProperties(server.getRunDirectory().toPath(), properties);
+        setProperties(server.getRunDirectory(), properties);
         disconnectAndShutdownServer(server, disconnectMessage);
     }
 

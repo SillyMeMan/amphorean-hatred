@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.vinh.hatred.cca.ModComponents;
 import net.vinh.hatred.api.builders.DamageContextBuilder;
 import net.vinh.hatred.api.item.IConfigurableDamageSource;
@@ -26,9 +27,11 @@ public abstract class PlayerEntityMixin implements PlayerEntityInjectionAccess {
         }
     }
 
-    @WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
+    @WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;sidedDamage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
     private boolean hatred$attack(Entity instance, DamageSource source, float amount, Operation<Boolean> original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
+
+        if(!(player.getEntityWorld() instanceof ServerWorld world)) return original.call(instance, source, amount);
 
         if (player.getMainHandStack().getItem() instanceof IConfigurableDamageSource iChangeableDamageSource) {
             DamageSource custom = iChangeableDamageSource.createSource(player);
@@ -79,7 +82,7 @@ public abstract class PlayerEntityMixin implements PlayerEntityInjectionAccess {
             }
 
             if(iChangeableDamageSource.bypassTotems()) {
-                contextBuilder.bypassesTotems();
+                contextBuilder.bypassesDeathProtection();
             }
 
             if(iChangeableDamageSource.bypassCooldown()) {
@@ -102,7 +105,7 @@ public abstract class PlayerEntityMixin implements PlayerEntityInjectionAccess {
                 contextBuilder.knockback(iChangeableDamageSource.knockback());
             }
 
-            return instance.damage(amount, contextBuilder.build());
+            return instance.damage(world, amount, contextBuilder.build());
         }
 
         return original.call(instance, source, amount);

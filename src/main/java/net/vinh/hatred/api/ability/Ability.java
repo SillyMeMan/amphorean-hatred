@@ -6,7 +6,6 @@ import net.minecraft.util.Util;
 import net.vinh.hatred.api.util.Args;
 import net.vinh.hatred.api.registry.HatredRegistries;
 import net.vinh.hatred.internal.ability.AbstractAbility;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 public class Ability extends AbstractAbility {

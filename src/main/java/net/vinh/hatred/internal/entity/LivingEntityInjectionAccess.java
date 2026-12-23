@@ -18,7 +18,7 @@ import net.vinh.hatred.internal.scheduler.ScheduledTask;
 
 public interface LivingEntityInjectionAccess {
     /**
-     * {@link LivingEntityInjectionAccess#eradicate(Text)} with a default death message.
+     * {@link LivingEntityInjectionAccess#eradicate(ServerWorld, Text)} with a default death message.
      *
      * @return An enum constant representing the layer at which the entity was eradicated.
      * @apiNote Due to various constraints, only layers 1–3 are used for players,
@@ -26,8 +26,8 @@ public interface LivingEntityInjectionAccess {
      *
      * @since Amphorean Hatred 2.0.1
      */
-    default EradicationResult eradicate() {
-        return eradicate(Text.literal(" was eradicated"));
+    default EradicationResult eradicate(ServerWorld world) {
+        return eradicate(world, Text.literal(" was eradicated"));
     }
 
     /**
@@ -41,12 +41,12 @@ public interface LivingEntityInjectionAccess {
      *
      * @since Amphorean Hatred 2.0.1
      */
-    default EradicationResult eradicate(Text deathMessage) {
+    default EradicationResult eradicate(ServerWorld world, Text deathMessage) {
         LivingEntity target = (LivingEntity) this;
 
-        if(!(target.getWorld() instanceof ServerWorld)) return EradicationResult.INVALID_SIDE;
+        if(!(target.getEntityWorld() instanceof ServerWorld)) return EradicationResult.INVALID_SIDE;
 
-        EradicationResult result = EradicationLayers.layerOne(target, deathMessage);
+        EradicationResult result = EradicationLayers.layerOne(world, target, deathMessage);
         if (result != EradicationResult.FAILED) return result;
 
         result = EradicationLayers.layerTwo(target, deathMessage);
@@ -66,13 +66,13 @@ public interface LivingEntityInjectionAccess {
     }
 
     /**
-     * A more configurable version of the {@link Entity#kill()} method.
+     * A more configurable version of the {@link Entity#kill(ServerWorld)} method.
      * @param builder Primarily used to specify a damage type and/or a custom death message. If the damage type is not specified, it will default to using {@link DamageTypes#GENERIC} and its death message if none is added.
      */
-    default void kill(DamageContextBuilder builder) {
+    default void kill(ServerWorld world, DamageContextBuilder builder) {
         LivingEntity target = (LivingEntity) this;
 
-        builder.bypassesTotems();
+        builder.bypassesDeathProtection();
         builder.bypassesAbsorption();
         builder.bypassesShield();
         builder.bypassesResistance();
@@ -84,15 +84,15 @@ public interface LivingEntityInjectionAccess {
 
         builder.alwaysDamageEnderDragons();
 
-        target.damage(Float.MAX_VALUE, builder.build());
+        target.damage(world, Float.MAX_VALUE, builder.build());
     }
 
-    default boolean damage(double percentage, DamageContext ctx) {
+    default boolean damage(ServerWorld world, double percentage, DamageContext ctx) {
         LivingEntity target = (LivingEntity) this;
 
         if(percentage < 0 || percentage > 1) throw new IllegalArgumentException("Percentage must be smaller or equal to 1 and non-negative");
 
-        return target.damage((float) ((target.getMaxHealth() + target.getAbsorptionAmount()) * percentage), DamageDistributors.FULL_DAMAGE, ctx);
+        return target.damage(world, (float) ((target.getMaxHealth() + target.getAbsorptionAmount()) * percentage), DamageDistributors.FULL_DAMAGE, ctx);
     }
 
     default void movementFreeze() {
@@ -128,7 +128,7 @@ public interface LivingEntityInjectionAccess {
 
         if(isInvulnerable) {
             if(ModComponents.LIVING_ENTITY.get(self).isPureInvulnerable) {
-                AmphoreanHatred.LOGGER.warn("{} already has Pure Invulnerability. Remove Pure Invulnerability before applying", self.getEntityName());
+                AmphoreanHatred.LOGGER.warn("{} already has Pure Invulnerability. Remove Pure Invulnerability before applying", self.getName());
                 return;
             }
 

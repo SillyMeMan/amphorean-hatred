@@ -16,7 +16,6 @@ public abstract class WitherEntityMixin {
 
         if(ModComponents.LIVING_ENTITY.get(self).movementFrozen) {
             self.setVelocity(Vec3d.ZERO);
-            self.velocityModified = true;
             ci.cancel();
         }
     }

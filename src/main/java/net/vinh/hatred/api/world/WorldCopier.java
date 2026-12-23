@@ -3,6 +3,7 @@ package net.vinh.hatred.api.world;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
@@ -150,16 +151,26 @@ public final class WorldCopier {
     private void updateLevelName(Path directory, String newName) throws IOException {
         Path levelDat = directory.resolve("level.dat");
 
-        NbtCompound root = NbtIo.readCompressed(levelDat.toFile());
-        root.getCompound("Data").putString("LevelName", newName);
-        NbtIo.writeCompressed(root, levelDat.toFile());
+        NbtCompound root = NbtIo.readCompressed(
+                levelDat,
+                NbtSizeTracker.ofUnlimitedBytes()
+        );
+
+        root.getCompound("Data").ifPresent(nbtCompound -> nbtCompound.putString("LevelName", newName));
+
+        NbtIo.writeCompressed(root, levelDat);
 
         Path oldLevelDat = directory.resolve("level.dat_old");
 
         if (Files.exists(oldLevelDat)) {
-            NbtCompound oldRoot = NbtIo.readCompressed(oldLevelDat.toFile());
-            oldRoot.getCompound("Data").putString("LevelName", newName);
-            NbtIo.writeCompressed(oldRoot, oldLevelDat.toFile());
+            NbtCompound oldRoot = NbtIo.readCompressed(
+                    oldLevelDat,
+                    NbtSizeTracker.ofUnlimitedBytes()
+            );
+
+            oldRoot.getCompound("Data").ifPresent(nbtCompound -> nbtCompound.putString("LevelName", newName));
+
+            NbtIo.writeCompressed(oldRoot, oldLevelDat);
         }
     }
 
@@ -197,7 +208,7 @@ public final class WorldCopier {
             try {
                 String worldName = copiedWorld.getFileName().toString();
 
-                Path serverDirectory = server.getRunDirectory().toPath();
+                Path serverDirectory = server.getRunDirectory();
 
                 ServerPropertiesEditor.setProperty(serverDirectory, "level-name", worldName);
 

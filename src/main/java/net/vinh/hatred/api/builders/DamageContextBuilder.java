@@ -26,7 +26,7 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     private boolean bypassesEnchantments = false;
     private boolean bypassesInvulnerability = false;
     private boolean bypassesPureInvulnerability = false;
-    private boolean bypassesTotems = false;
+    private boolean bypassesDeathProtection = false;
     private boolean bypassesCooldown = false;
     private boolean alwaysDamageEnderDragons = false;
     private boolean neverDamageEnderDragons = false;
@@ -118,7 +118,7 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     }
 
     /**
-     * Causes this damage to completely bypass the target's enchantments. This mostly includes the {@linkplain net.minecraft.enchantment.ProtectionEnchantment Protection} enchantment and their variants
+     * Causes this damage to completely bypass the target's enchantments. This mostly includes the Protection enchantment and their variants
      *
      * @return This instance of the builder for convenience in chaining options
      */
@@ -148,12 +148,12 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     }
 
     /**
-     * Causes this damage to completely bypass the effects of Totems of Undying and any death protection items hooked into tryUseTotem() through Mixins.
+     * Causes this damage to completely bypass the effects of Totems of Undying and any death protection items hooked into tryUseDeathProtector() through Mixins.
      *
      * @return This instance of the builder for convenience in chaining options
      */
-    public DamageContextBuilder bypassesTotems() {
-        this.bypassesTotems = true;
+    public DamageContextBuilder bypassesDeathProtection() {
+        this.bypassesDeathProtection = true;
         return this;
     }
 
@@ -190,7 +190,7 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     }
 
     /**
-     * Causes this damage to be non-fatal. If under normal circumstances this damage is fatal and the target has no Totems of Undying or {@link #bypassesTotems()} is in effect, the target will only take enough damage to have 1 health, any remaining damage is ignored
+     * Causes this damage to be non-fatal. If under normal circumstances this damage is fatal and the target has no Totems of Undying or {@link #bypassesDeathProtection()} is in effect, the target will only take enough damage to have 1 health, any remaining damage is ignored
      *
      * @return This instance of the builder for convenience in chaining options
      */
@@ -200,7 +200,7 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     }
 
     /**
-     * Causes this damage to bypass most core systems of Minecraft's damage API and instantly set the health of the target through {@link net.minecraft.entity.LivingEntity#setHealth(float)}. This also bypasses attack dependant enchantments such as {@linkplain net.minecraft.enchantment.ThornsEnchantment Thorns}.
+     * Causes this damage to bypass most core systems of Minecraft's damage API and instantly set the health of the target through {@link net.minecraft.entity.LivingEntity#setHealth(float)}. This also bypasses attack dependant enchantments such as Thorns.
      *
      * @return This instance of the builder for convenience in chaining options
      */
@@ -226,6 +226,6 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
 
     @Override
     public DamageContext build() {
-        return new DamageContext(type, deathMessage, attacker, directSource, armorEffectivenessMultiplier, bypassesArmor, bypassesAbsorption, bypassesShield, bypassesResistance, bypassesEnchantments, bypassesInvulnerability, bypassesPureInvulnerability, bypassesTotems, bypassesCooldown, alwaysDamageEnderDragons, neverDamageEnderDragons, nonFatal, trueDamage, addKilledDisplayNameToMsg, hitEffects, knockback);
+        return new DamageContext(type, deathMessage, attacker, directSource, armorEffectivenessMultiplier, bypassesArmor, bypassesAbsorption, bypassesShield, bypassesResistance, bypassesEnchantments, bypassesInvulnerability, bypassesPureInvulnerability, bypassesDeathProtection, bypassesCooldown, alwaysDamageEnderDragons, neverDamageEnderDragons, nonFatal, trueDamage, addKilledDisplayNameToMsg, hitEffects, knockback);
     }
 }

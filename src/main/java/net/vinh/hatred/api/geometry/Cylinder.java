@@ -87,7 +87,7 @@ public final class Cylinder {
 
     public <T extends Entity> List<T> getEntities(Class<T> entityClass, World world, Predicate<Entity> filter, FilterMode mode) {
         List<T> list = world.getEntitiesByType(TypeFilter.instanceOf(entityClass), toBox(), mode == FilterMode.KEEP ? filter : filter.negate());
-        list.removeIf(e -> !contains(e.getPos()));
+        list.removeIf(e -> !contains(e.getEntityPos()));
         return list;
     }
 

@@ -23,13 +23,13 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.Optional;
 
 public interface EntityInjectionAccess {
-    default boolean damage(float totalDamage, DamageDistributor distributor, DamageContext ctx) {
+    default boolean damage(ServerWorld world, float totalDamage, DamageDistributor distributor, DamageContext ctx) {
         Entity target = (Entity) this;
-        return DamageApi.damage(target, totalDamage, distributor, ctx);
+        return DamageApi.damage(target, world, totalDamage, distributor, ctx);
     }
 
-    default boolean damage(float damage, DamageContext ctx) {
-        return damage(damage, DamageDistributors.FULL_DAMAGE, ctx);
+    default boolean damage(ServerWorld world, float damage, DamageContext ctx) {
+        return damage(world, damage, DamageDistributors.FULL_DAMAGE, ctx);
     }
 
     default void resetAllCooldowns() {
@@ -51,7 +51,7 @@ public interface EntityInjectionAccess {
         Entity entity = (Entity) this;
 
         Identifier id = HatredRegistries.ABILITY.getId(ability);
-        MinecraftServer server = entity.getServer();
+        MinecraftServer server = entity.getEntityWorld().getServer();
 
         if (server == null || id == null) {
             return;
@@ -66,7 +66,7 @@ public interface EntityInjectionAccess {
 
     default void cancelAll(boolean triggerOnCancelled) {
         Entity entity = (Entity) this;
-        MinecraftServer server = entity.getServer();
+        MinecraftServer server = entity.getEntityWorld().getServer();
 
         if (server == null) {
             return;
@@ -88,17 +88,17 @@ public interface EntityInjectionAccess {
             return AbilityResult.FAIL;
         }
 
-        MinecraftServer server = entity.getServer();
+        MinecraftServer server = entity.getEntityWorld().getServer();
 
         if(server == null) {
             return AbilityResult.FAIL;
         }
 
         CastContext context = new CastContext(
-                (ServerWorld) entity.getWorld(),
+                (ServerWorld) entity.getEntityWorld(),
                 entity.getRotationVector(),
                 entity,
-                entity.getPos(),
+                entity.getEntityPos(),
                 entity.getBlockPos());
 
         Args args = ability.preCast(context).toImmutable();
@@ -165,9 +165,9 @@ public interface EntityInjectionAccess {
     }
 
     private Optional<AbilityExecution> findExecution(Entity entity, Ability ability) {
-        if(entity.getWorld().isClient()) return Optional.empty();
+        if(entity.getEntityWorld().isClient()) return Optional.empty();
 
-        MinecraftServer server = entity.getServer();
+        MinecraftServer server = entity.getEntityWorld().getServer();
         if(server == null) return Optional.empty();
 
         Identifier id = HatredRegistries.ABILITY.getId(ability);
@@ -177,6 +177,8 @@ public interface EntityInjectionAccess {
 
     @ApiStatus.Internal
     static void dealSelfDamage(Entity entity, Properties properties, float damage) {
+        if(!(entity.getEntityWorld() instanceof ServerWorld serverWorld)) return;
+
         if(damage == 0f || Float.isInfinite(damage) || Float.isNaN(damage)) return;
 
         if(damage < 0f) {
@@ -194,10 +196,10 @@ public interface EntityInjectionAccess {
                 .bypassesShield()
                 .bypassesResistance()
                 .bypassesEnchantments()
-                .type(Utils.Conversion.getEntryFromKey(entity.getWorld(), properties.getSelfDamageType()));
+                .type(Utils.Conversion.getEntryFromKey(entity.getEntityWorld(), properties.getSelfDamageType()));
 
         if(properties.nonFatalSelfDamage()) builder.nonFatal();
 
-        entity.damage(damage, builder.build());
+        entity.damage(serverWorld, damage, builder.build());
     }
 }

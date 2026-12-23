@@ -2,10 +2,13 @@ package net.vinh.hatred.api.ability;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
 import net.minecraft.world.World;
 import net.vinh.hatred.entity.HatredEntities;
-import net.vinh.hatred.impl.HatredExamples;
 
 public class CasterProbe extends Entity {
     private final Ability ability;
@@ -25,8 +28,13 @@ public class CasterProbe extends Entity {
     }
 
     @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        
+    }
+
+    @Override
     public void tick() {
-        if (!this.getWorld().isClient) {
+        if (!this.getEntityWorld().isClient()) {
             if(ability != null) {
                 this.castAbility(ability);
             }
@@ -36,17 +44,17 @@ public class CasterProbe extends Entity {
     }
 
     @Override
-    protected void initDataTracker() {
+    public boolean damage(ServerWorld world, DamageSource source, float amount) {
+        return false;
+    }
+
+    @Override
+    protected void readCustomData(ReadView view) {
 
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
-
-    }
-
-    @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    protected void writeCustomData(WriteView view) {
 
     }
 }

@@ -1,9 +1,9 @@
 package net.vinh.hatred.cca;
 
-import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
-import net.minecraft.entity.Entity;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
 
 public class HatredLivingEntityComponent implements AutoSyncedComponent {
     private final LivingEntity entity;
@@ -19,20 +19,20 @@ public class HatredLivingEntityComponent implements AutoSyncedComponent {
     }
 
     @Override
-    public void readFromNbt(NbtCompound nbt) {
-        movementFrozen = nbt.getBoolean("movement_frozen");
-        rotationLocked = nbt.getBoolean("rotation_locked");
+    public void readData(ReadView readView) {
+        movementFrozen = readView.getBoolean("movement_frozen", false);
+        rotationLocked = readView.getBoolean("rotation_locked", false);
 
-        isInvulnerable = nbt.getBoolean("is_invulnerable");
-        isPureInvulnerable = nbt.getBoolean("is_pure_invulnerable");
+        isInvulnerable = readView.getBoolean("is_invulnerable", false);
+        isPureInvulnerable = readView.getBoolean("is_pure_invulnerable", false);
     }
 
     @Override
-    public void writeToNbt(NbtCompound nbt) {
-        nbt.putBoolean("movement_frozen", movementFrozen);
-        nbt.putBoolean("rotation_locked", rotationLocked);
+    public void writeData(WriteView writeView) {
+        writeView.putBoolean("movement_frozen", movementFrozen);
+        writeView.putBoolean("rotation_locked", rotationLocked);
 
-        nbt.putBoolean("is_invulnerable", isInvulnerable);
-        nbt.putBoolean("is_pure_invulnerable", isPureInvulnerable);
+        writeView.putBoolean("is_invulnerable", isInvulnerable);
+        writeView.putBoolean("is_pure_invulnerable", isPureInvulnerable);
     }
 }

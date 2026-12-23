@@ -9,7 +9,8 @@ import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.effect.StatusEffect;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.vinh.hatred.cca.ModComponents;
 import net.vinh.hatred.internal.entity.ContextAwareDamageSource;
@@ -24,19 +25,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class LivingEntityMixin implements LivingEntityInjectionAccess {
     @Shadow public abstract int getArmor();
 
-    @Shadow public abstract double getAttributeValue(EntityAttribute attribute);
-
     @Shadow public abstract void damageArmor(DamageSource source, float amount);
 
-    @Inject(method = "tryUseTotem", at = @At("HEAD"), cancellable = true)
+    @Shadow public abstract double getAttributeValue(RegistryEntry<EntityAttribute> attribute);
+
+    @Inject(method = "tryUseDeathProtector", at = @At("HEAD"), cancellable = true)
     private void hatred$bypassesTotems(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
-        if (source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesTotems()) {
+        if (source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesDeathProtection()) {
             cir.setReturnValue(false);
         }
     }
 
     @Inject(method = "applyArmorToDamage", at = @At("HEAD"), cancellable = true)
     private void hatred$applyArmorRelatedOptions(DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
+        LivingEntity self = (LivingEntity) (Object) this;
+
         if(source instanceof ContextAwareDamageSource ctx) {
             if(ctx.context().bypassesArmor()) {
                 cir.setReturnValue(amount);
@@ -48,32 +51,32 @@ public abstract class LivingEntityMixin implements LivingEntityInjectionAccess {
             float multiplier = ctx.context().armorEffectivenessMultiplier();
 
             float totalArmor = getArmor() * multiplier;
-            double armorToughness = getAttributeValue(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
+            float armorToughness = (float) getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS);
 
-            cir.setReturnValue(DamageUtil.getDamageLeft(amount, totalArmor, (float) armorToughness));
+            cir.setReturnValue(DamageUtil.getDamageLeft(self, amount, source, totalArmor, armorToughness));
         }
     }
 
-    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/effect/StatusEffect;)Z"))
-    private boolean hatred$bypassesResistance(LivingEntity self, StatusEffect effect, DamageSource source, float amount) {
+    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/registry/entry/RegistryEntry;)Z"))
+    private boolean hatred$bypassesResistance(LivingEntity instance, RegistryEntry<StatusEffect> effect, DamageSource source, float amount) {
         if (effect == StatusEffects.RESISTANCE && source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesResistance()) {
             return false;
         }
 
-        return self.hasStatusEffect(effect);
+        return instance.hasStatusEffect(effect);
     }
 
-    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/enchantment/EnchantmentHelper;getProtectionAmount(Ljava/lang/Iterable;Lnet/minecraft/entity/damage/DamageSource;)I"))
-    private int hatred$bypassesEnchantments(Iterable<ItemStack> equipment, DamageSource source) {
-        if (source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesEnchantments()) {
+    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/enchantment/EnchantmentHelper;getProtectionAmount(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/entity/damage/DamageSource;)F"))
+    private float hatred$bypassesEnchantments(ServerWorld world, LivingEntity user, DamageSource damageSource) {
+        if (damageSource instanceof ContextAwareDamageSource ctx && ctx.context().bypassesEnchantments()) {
             return 0;
         }
 
-        return EnchantmentHelper.getProtectionAmount(equipment, source);
+        return EnchantmentHelper.getProtectionAmount(world, user, damageSource);
     }
 
     @Inject(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;onDeath(Lnet/minecraft/entity/damage/DamageSource;)V"), cancellable = true)
-    private void hatred$nonFatal(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    private void hatred$nonFatal(ServerWorld world, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity)(Object)this;
 
         if(source instanceof ContextAwareDamageSource ctx && ctx.context().nonFatal()) {
@@ -83,7 +86,7 @@ public abstract class LivingEntityMixin implements LivingEntityInjectionAccess {
     }
 
     @ModifyExpressionValue(method = "applyDamage", at = @At(value = "INVOKE", target = "Ljava/lang/Math;max(FF)F"))
-    private float hatred$bypassesAbsorption(float original, DamageSource source, float amount) {
+    private float hatred$bypassesAbsorption(float original, ServerWorld world, DamageSource source, float amount) {
         if(source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesAbsorption()) {
             return amount;
         }
@@ -106,7 +109,6 @@ public abstract class LivingEntityMixin implements LivingEntityInjectionAccess {
 
         if(ModComponents.LIVING_ENTITY.get(self).movementFrozen) {
             self.setVelocity(Vec3d.ZERO);
-            self.velocityModified = true;
             ci.cancel();
         }
     }

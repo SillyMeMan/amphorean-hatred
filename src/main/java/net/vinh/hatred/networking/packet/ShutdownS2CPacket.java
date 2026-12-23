@@ -1,31 +1,18 @@
 package net.vinh.hatred.networking.packet;
 
-import net.fabricmc.fabric.api.networking.v1.PacketSender;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.AmphoreanHatred;
 
 import java.io.IOException;
 import java.util.Locale;
 
-public record ShutdownS2CPacket() implements Packet<ClientPlayPacketListener> {
-    public static final Identifier ID = AmphoreanHatred.id("shutdown");
+public record ShutdownS2CPacket() implements CustomPayload {
+    public static final Identifier IDENTIFIER = AmphoreanHatred.id("shutdown");
+    public static final Id<ShutdownS2CPacket> ID = new Id<>(IDENTIFIER);
 
-    @Override
-    public void write(PacketByteBuf buf) {
-
-    }
-
-    @Override
-    public void apply(ClientPlayPacketListener listener) {
-
-    }
-
-    public static void handle(MinecraftClient client, ClientPlayNetworkHandler handler, PacketByteBuf buf, PacketSender responseSender) {
+    public static void handle(ShutdownS2CPacket packet, ClientPlayNetworking.Context context) {
         String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
 
         try {
@@ -41,5 +28,10 @@ public record ShutdownS2CPacket() implements Packet<ClientPlayPacketListener> {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    @Override
+    public Id<? extends CustomPayload> getId() {
+        return ID;
     }
 }

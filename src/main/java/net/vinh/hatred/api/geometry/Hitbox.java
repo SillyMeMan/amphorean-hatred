@@ -48,9 +48,9 @@ public final class Hitbox {
     public boolean intersects(Box box) {
         Vec3d boxCenter = box.getCenter();
 
-        double boxHalfX = box.getXLength() * 0.5;
-        double boxHalfY = box.getYLength() * 0.5;
-        double boxHalfZ = box.getZLength() * 0.5;
+        double boxHalfX = box.getLengthX() * 0.5;
+        double boxHalfY = box.getLengthY() * 0.5;
+        double boxHalfZ = box.getLengthZ() * 0.5;
 
         Vec3d[] axes = {
                 new Vec3d(1, 0, 0),

@@ -1,55 +1,42 @@
 package net.vinh.hatred.networking.packet;
 
-import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
+import net.vinh.hatred.AmphoreanHatred;
 import net.vinh.hatred.client.camera.ScreenshakeController;
-import org.jetbrains.annotations.Nullable;
 
-public record ScreenshakeS2CPacket(float intensity, int duration, @Nullable Vec3d origin, float radius) implements Packet<ClientPlayPacketListener> {
-    public static final Identifier ID = new Identifier("hatred", "screenshake_packet");
+import java.util.Optional;
 
-    @Override
-    public void write(PacketByteBuf buf) {
-        buf.writeFloat(intensity);
-        buf.writeVarInt(duration);
+public record ScreenshakeS2CPacket(float intensity, int duration, Optional<Vec3d> origin, float radius) implements CustomPayload {
+    public static final Identifier IDENTIFIER = AmphoreanHatred.id("screenshake_packet");
+    public static final Id<ScreenshakeS2CPacket> ID = new Id<>(IDENTIFIER);
+    public static final PacketCodec<RegistryByteBuf, ScreenshakeS2CPacket> CODEC = PacketCodec.tuple(
+            PacketCodecs.FLOAT, ScreenshakeS2CPacket::intensity,
+            PacketCodecs.INTEGER, ScreenshakeS2CPacket::duration,
+            PacketCodecs.optional(Vec3d.PACKET_CODEC), ScreenshakeS2CPacket::origin,
+            PacketCodecs.FLOAT, ScreenshakeS2CPacket::radius,
+            ScreenshakeS2CPacket::new
+    );
 
-        buf.writeBoolean(origin != null);
-        if (origin != null) {
-            buf.writeDouble(origin.x);
-            buf.writeDouble(origin.y);
-            buf.writeDouble(origin.z);
-        }
+    public static void handle(ScreenshakeS2CPacket packet, ClientPlayNetworking.Context context) {
+        MinecraftClient client = context.client();
 
-        buf.writeFloat(radius);
-    }
+        float intensity = packet.intensity();
+        int duration = packet.duration();
 
-    @Override
-    public void apply(ClientPlayPacketListener listener) {
+        Optional<Vec3d> origin = packet.origin();
 
-    }
-
-    public static void handle(MinecraftClient client, ClientPlayNetworkHandler handler, PacketByteBuf buf, PacketSender responseSender) {
-        float intensity = buf.readFloat();
-        int duration = buf.readVarInt();
-
-        boolean hasOrigin = buf.readBoolean();
-        Vec3d origin = hasOrigin ? new Vec3d(
-                buf.readDouble(),
-                buf.readDouble(),
-                buf.readDouble()
-        ) : null;
-
-        float radius = buf.readFloat();
+        float radius = packet.radius();
 
         client.execute(() -> {
-            if (origin != null && client.player != null) {
-                double dist = client.player.getPos().distanceTo(origin);
+            if (origin.isPresent() && client.player != null) {
+                double dist = client.player.getEntityPos().distanceTo(origin.get());
                 if (dist > radius) return;
 
                 float falloff = 1f - (float)(dist / radius);
@@ -58,5 +45,10 @@ public record ScreenshakeS2CPacket(float intensity, int duration, @Nullable Vec3
                 ScreenshakeController.shake(intensity, duration);
             }
         });
+    }
+
+    @Override
+    public Id<? extends CustomPayload> getId() {
+        return ID;
     }
 }

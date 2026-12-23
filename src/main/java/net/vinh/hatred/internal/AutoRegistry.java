@@ -43,7 +43,7 @@ public final class AutoRegistry {
                 );
 
                 continue;
-            };
+            }
 
             try {
                 String key = switch (environment) {

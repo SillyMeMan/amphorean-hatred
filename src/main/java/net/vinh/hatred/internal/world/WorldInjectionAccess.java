@@ -3,7 +3,6 @@ package net.vinh.hatred.internal.world;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.predicate.entity.EntityPredicates;
-import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -13,8 +12,6 @@ import net.vinh.hatred.api.geometry.Hitbox;
 import net.vinh.hatred.api.math.RayMarchAction;
 import net.vinh.hatred.api.math.RaycastAction;
 import net.vinh.hatred.api.math.RaycastMath;
-import net.vinh.hatred.internal.scheduler.ScheduledTask;
-import net.vinh.hatred.internal.scheduler.Schedulers;
 
 import java.util.List;
 import java.util.function.Predicate;

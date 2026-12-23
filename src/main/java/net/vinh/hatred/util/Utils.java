@@ -1,18 +1,13 @@
 package net.vinh.hatred.util;
 
 import com.google.common.net.InetAddresses;
-import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.damage.DamageType;
 import net.minecraft.entity.effect.StatusEffect;
@@ -20,7 +15,6 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
-import net.minecraft.network.PacketByteBuf;
 import net.minecraft.particle.ParticleType;
 import net.minecraft.potion.Potion;
 import net.minecraft.recipe.Recipe;
@@ -46,7 +40,6 @@ import net.minecraft.world.gen.feature.FeatureConfig;
 import net.vinh.hatred.AmphoreanHatred;
 import net.vinh.hatred.api.ability.Ability;
 import net.vinh.hatred.api.builders.DamageContextBuilder;
-import net.vinh.hatred.api.builders.HudTextBuilder;
 import net.vinh.hatred.api.builders.WorldCopierBuilder;
 import net.vinh.hatred.api.randomizer.DualRandomizer;
 import net.vinh.hatred.api.randomizer.Randomizer;
@@ -54,10 +47,8 @@ import net.vinh.hatred.api.randomizer.EntityRandomizer;
 import net.vinh.hatred.api.randomizer.RunnableRandomizer;
 import net.vinh.hatred.api.randomizer.StatusEffectInstanceRandomizer;
 import net.vinh.hatred.api.registry.HatredRegistries;
-import net.vinh.hatred.client.animation.AnimationDefinition;
 import net.vinh.hatred.exception.ForbiddenAccessException;
 import net.vinh.hatred.internal.util.ServerCrashHandler;
-import net.vinh.hatred.networking.packet.AnimationS2CPacket;
 import net.vinh.hatred.networking.packet.CrashS2CPacket;
 import net.vinh.hatred.networking.packet.GlobalSoundS2CPacket;
 import net.vinh.hatred.networking.packet.ShutdownS2CPacket;
@@ -83,10 +74,6 @@ public final class Utils {
             return Registry.register(HatredRegistries.ABILITY, id, ability);
         }
 
-        public static AnimationDefinition animation(Identifier id, AnimationDefinition animationDefinition) {
-            return Registry.register(HatredRegistries.ANIMATION, id, animationDefinition);
-        }
-
         public static <T extends EntityAttribute> T attribute(Identifier id, T attribute) {
             return Registry.register(Registries.ATTRIBUTE, id, attribute);
         }
@@ -96,7 +83,7 @@ public final class Utils {
         }
 
         public static <T extends Block> T blockWithItem(Identifier id, T block, @Nullable Item.Settings settings) {
-            Registry.register(Registries.ITEM, id, new BlockItem(block, settings != null ? settings : new FabricItemSettings()));
+            Registry.register(Registries.ITEM, id, new BlockItem(block, settings != null ? settings : new Item.Settings()));
             return block(id, block);
         }
 
@@ -104,7 +91,7 @@ public final class Utils {
             return Registry.register(Registries.BLOCK, id, block);
         }
 
-        public static <T extends BlockEntity> BlockEntityType<T> blockEntity(Identifier id, FabricBlockEntityTypeBuilder.Factory<T> factory, Block... blocks) {
+        public static <T extends BlockEntity> BlockEntityType<T> blockEntity(Identifier id, FabricBlockEntityTypeBuilder.Factory<@NotNull T> factory, Block... blocks) {
             return Registry.register(Registries.BLOCK_ENTITY_TYPE, id, FabricBlockEntityTypeBuilder.create(factory, blocks).build());
         }
 
@@ -112,8 +99,9 @@ public final class Utils {
             return Registry.register(Registries.FLUID, id, fluid);
         }
 
-        public static <T extends Entity> EntityType<T> entity(Identifier id, FabricEntityTypeBuilder<T> builder) {
-            return Registry.register(Registries.ENTITY_TYPE, id, builder.build());
+        public static <T extends Entity> EntityType<T> entity(Identifier id, EntityType.Builder<T> builder) {
+            RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, id);
+            return Registry.register(Registries.ENTITY_TYPE, id, builder.build(key));
         }
 
         public static <T extends StatusEffect> T statusEffect(Identifier id, T effect) {
@@ -138,10 +126,6 @@ public final class Utils {
             });
         }
 
-        public static <T extends Enchantment> T enchantment(Identifier id, T enchantment) {
-            return Registry.register(Registries.ENCHANTMENT, id, enchantment);
-        }
-
         public static <T extends FeatureConfig> Feature<T> feature(Identifier id, Feature<T> feature) {
             return Registry.register(Registries.FEATURE, id, feature);
         }
@@ -152,34 +136,6 @@ public final class Utils {
 
         public static SoundEvent soundEvent(Identifier id) {
             return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
-        }
-    }
-
-    public static class Animation {
-        private Animation() {}
-
-        public static void playFor(Iterable<ServerPlayerEntity> receivers, LivingEntity target, AnimationDefinition animationDefinition) {
-            if (!target.getWorld().isClient()) {
-                PacketByteBuf buf = PacketByteBufs.create();
-                (new AnimationS2CPacket(target.getId(), HatredRegistries.ANIMATION.getId(animationDefinition), AnimationS2CPacket.Action.PLAY)).write(buf);
-                receivers.forEach(player -> ServerPlayNetworking.send(player, AnimationS2CPacket.ID, new PacketByteBuf(buf.copy())));
-            }
-        }
-
-        public static void stopFor(Iterable<ServerPlayerEntity> receivers, LivingEntity target, AnimationDefinition animationDefinition) {
-            if (!target.getWorld().isClient()) {
-                PacketByteBuf buf = PacketByteBufs.create();
-                (new AnimationS2CPacket(target.getId(), HatredRegistries.ANIMATION.getId(animationDefinition), AnimationS2CPacket.Action.STOP)).write(buf);
-                receivers.forEach(player -> ServerPlayNetworking.send(player, AnimationS2CPacket.ID, new PacketByteBuf(buf.copy())));
-            }
-        }
-
-        public static void stopAllFor(Iterable<ServerPlayerEntity> receivers, LivingEntity target) {
-            if (!target.getWorld().isClient()) {
-                PacketByteBuf buf = PacketByteBufs.create();
-                (new AnimationS2CPacket(target.getId(), AmphoreanHatred.id("empty_anim"), AnimationS2CPacket.Action.STOP_ALL)).write(buf);
-                receivers.forEach(player -> ServerPlayNetworking.send(player, AnimationS2CPacket.ID, new PacketByteBuf(buf.copy())));
-            }
         }
     }
 
@@ -215,7 +171,7 @@ public final class Utils {
         }
 
         public static <T> RegistryEntry<T> getEntryFromKey(World world, RegistryKey<Registry<T>> sourceKey, RegistryKey<T> key) {
-            return world.getRegistryManager().get(sourceKey).entryOf(key);
+            return world.getRegistryManager().getOrThrow(sourceKey).getOrThrow(key);
         }
 
         public static RegistryEntry<DamageType> getEntryFromKey(World world, RegistryKey<DamageType> key) {
@@ -229,11 +185,11 @@ public final class Utils {
         }
 
         public static void ban(@NotNull ServerPlayerEntity target, Date expiry, Text reason, String source) {
-            assert target.getServer() != null;
-            BannedPlayerList list = target.getServer().getPlayerManager().getUserBanList();
+            assert target.getEntityWorld().getServer() != null;
+            BannedPlayerList list = target.getEntityWorld().getServer().getPlayerManager().getUserBanList();
 
-            if(!list.contains(target.getGameProfile())) {
-                BannedPlayerEntry entry = new BannedPlayerEntry(target.getGameProfile(), new Date(), source, expiry, reason.getString());
+            if(!list.contains(target.getPlayerConfigEntry())) {
+                BannedPlayerEntry entry = new BannedPlayerEntry(target.getPlayerConfigEntry(), new Date(), source, expiry, reason.getString());
                 list.add(entry);
                 target.networkHandler.disconnect(reason);
             } else {
@@ -278,9 +234,7 @@ public final class Utils {
         }
 
         public static void playGlobal(ServerPlayerEntity player, SoundEvent soundEvent, float volume, float pitch, SoundCategory category) {
-            PacketByteBuf buf = PacketByteBufs.create();
-            (new GlobalSoundS2CPacket(soundEvent, volume, pitch, category, false)).write(buf);
-            ServerPlayNetworking.send(player, GlobalSoundS2CPacket.ID, buf);
+            ServerPlayNetworking.send(player, new GlobalSoundS2CPacket(soundEvent, volume, pitch, category, false));
         }
 
         public static void playGlobal(Iterable<ServerPlayerEntity> players, SoundEvent soundEvent, float volume, float pitch, SoundCategory category) {
@@ -290,9 +244,7 @@ public final class Utils {
         }
 
         public static void stopGlobal(ServerPlayerEntity player, SoundEvent soundEvent, SoundCategory category) {
-            PacketByteBuf buf = PacketByteBufs.create();
-            (new GlobalSoundS2CPacket(soundEvent, 0, 0, category, true)).write(buf);
-            ServerPlayNetworking.send(player, GlobalSoundS2CPacket.ID, buf);
+            ServerPlayNetworking.send(player, new GlobalSoundS2CPacket(soundEvent, 0, 0, category, true));
         }
 
         public static void stopGlobal(Iterable<ServerPlayerEntity> players, SoundEvent soundEvent, SoundCategory category) {
@@ -331,12 +283,7 @@ public final class Utils {
 
         public void endSomeone(ServerPlayerEntity target, boolean hardCrash, String reason) {
             consume();
-
-            PacketByteBuf buf = PacketByteBufs.create();
-
-            (new CrashS2CPacket(hardCrash, reason)).write(buf);
-
-            ServerPlayNetworking.send(target, CrashS2CPacket.ID, buf);
+            ServerPlayNetworking.send(target, new CrashS2CPacket(hardCrash, reason));
         }
 
         public void endServer(MinecraftServer server, boolean hardCrash, String reason) {
@@ -359,9 +306,7 @@ public final class Utils {
          */
         public void shutdownComputer(ServerPlayerEntity target) {
             consume();
-
-            PacketByteBuf buf = PacketByteBufs.create();
-            ServerPlayNetworking.send(target, ShutdownS2CPacket.ID, buf);
+            ServerPlayNetworking.send(target, new ShutdownS2CPacket());
         }
 
         private void consume() {
@@ -378,10 +323,6 @@ public final class Utils {
 
         public static DamageContextBuilder contextBuilder() {
             return new DamageContextBuilder();
-        }
-
-        public static HudTextBuilder textBuilder() {
-            return new HudTextBuilder();
         }
         
         public static WorldCopierBuilder worldCopierBuilder() {

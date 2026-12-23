@@ -22,6 +22,6 @@ public final class AgeTracker {
     }
 
     public void readNbt(NbtCompound nbt) {
-        createdTick = nbt.getLong("CreatedTick");
+        createdTick = nbt.getLong("CreatedTick").orElse(-1L);
     }
 }

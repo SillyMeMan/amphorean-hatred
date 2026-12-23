@@ -8,6 +8,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.registry.tag.DamageTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.event.GameEvent;
 import net.vinh.hatred.api.event.LivingEntityDamageEvents;
@@ -20,14 +21,14 @@ import net.vinh.hatred.mixin.accessor.LivingEntityAccessor;
 public final class DamageApi {
     private DamageApi() {}
 
-    public static boolean damage(Entity target, float totalDamage, DamageDistributor distributor, DamageContext ctx) {
+    public static boolean damage(Entity target, ServerWorld world, float totalDamage, DamageDistributor distributor, DamageContext ctx) {
         RegistryEntry<DamageType> finalType = ctx.type() != null ? ctx.type() : target.getDamageSources().generic().getTypeRegistryEntry();
 
         ContextAwareDamageSource source = new ContextAwareDamageSource(finalType, ctx);
 
         float distributedDamage = distributor.distribute(totalDamage);
 
-        boolean damageApplied = ctx.trueDamage() && target instanceof LivingEntity living ? applyTrueDamage(living, distributedDamage, ctx, source) : target.damage(source, distributedDamage);
+        boolean damageApplied = ctx.trueDamage() && target instanceof LivingEntity living ? applyTrueDamage(living, world, distributedDamage, ctx, source) : target.damage(world, source, distributedDamage);
 
         if(damageApplied) {
             LivingEntityDamageEvents.NORMAL_DAMAGE_TAKEN.invoker().onNormalDamageTaken(target, distributedDamage);
@@ -39,8 +40,6 @@ public final class DamageApi {
             } else {
                 target.setVelocity(Vec3d.ZERO);
             }
-
-            target.velocityModified = true;
         }
 
         return damageApplied;
@@ -48,15 +47,16 @@ public final class DamageApi {
 
     private static boolean applyTrueDamage(
             LivingEntity target,
+            ServerWorld world,
             float damage,
             DamageContext ctx,
             ContextAwareDamageSource source
     ) {
-        if (target.getWorld().isClient || target.isDead() || damage <= 0.0F) {
+        if (target.isDead() || damage <= 0.0F) {
             return false;
         }
 
-        if (target.isInvulnerableTo(source)) {
+        if (target.isInvulnerableTo(world, source)) {
             return false;
         }
 
@@ -117,7 +117,7 @@ public final class DamageApi {
         }
 
         if (newHealth <= 0.0F && oldHealth > 0.0F) {
-            if(!accessor.hatred$invokeTryUseTotem(source)) {
+            if(!accessor.hatred$invokeTryUseDeathProtector(source)) {
                 target.onDeath(source);
             }
         } else if (!inCooldown) {
@@ -125,7 +125,7 @@ public final class DamageApi {
         }
 
         accessor.hatred$setLastDamageSource(source);
-        accessor.hatred$setLastDamageTime(target.getWorld().getTime());
+        accessor.hatred$setLastDamageTime(world.getTime());
 
         Entity attacker = source.getAttacker();
 

@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.command.CommandRegistryAccess;
+import net.minecraft.command.DefaultPermissions;
 import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -16,7 +17,7 @@ import net.vinh.hatred.api.brigadier.arguments.AbilityArgumentType;
 public class AbilityCommand {
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher, CommandRegistryAccess commandRegistryAccess, CommandManager.RegistrationEnvironment environment) {
         dispatcher.register(CommandManager.literal("ability")
-                .requires(source -> source.hasPermissionLevel(3))
+                .requires(source -> source.getPermissions().hasPermission(DefaultPermissions.ADMINS))
                 .then(CommandManager.argument("targets", EntityArgumentType.entities())
                         .then(CommandManager.literal("reset-ability-cooldown")
                                 .then(CommandManager.argument("ability", AbilityArgumentType.ability())

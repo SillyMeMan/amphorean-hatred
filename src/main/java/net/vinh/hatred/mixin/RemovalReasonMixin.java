@@ -10,5 +10,5 @@ enum RemovalReasonMixin {
     ERADICATED(true,false);
 
     @Shadow
-    RemovalReasonMixin(boolean destroy, boolean save) {}
+    RemovalReasonMixin(final boolean destroy, final boolean save) {}
 }

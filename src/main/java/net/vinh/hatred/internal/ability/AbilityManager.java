@@ -3,7 +3,6 @@ package net.vinh.hatred.internal.ability;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.cca.ModComponents;
@@ -19,10 +18,7 @@ public final class AbilityManager {
     private AbilityManager(MinecraftServer server) {}
 
     public static void initialize() {
-        ServerTickEvents.END_SERVER_TICK.register(server ->
-                get(server).tick()
-        );
-
+        ServerTickEvents.END_SERVER_TICK.register(server -> get(server).tick());
         ServerLifecycleEvents.SERVER_STOPPED.register(MANAGERS::remove);
     }
 
@@ -115,7 +111,7 @@ public final class AbilityManager {
                 execution.ability().onFinished(execution.context(), execution.args());
             }
 
-            if (caster.getServer() != null) {
+            if (caster.getEntityWorld().getServer() != null) {
                 Cooldowns.setCooldown(
                         caster,
                         execution.abilityId(),
@@ -123,9 +119,8 @@ public final class AbilityManager {
                 );
             }
         } finally {
-            if (caster.getServer() != null) {
+            if (caster.getEntityWorld().getServer() != null) {
                 ModComponents.ENTITY.get(caster).isUsingAbility = hasActiveExecution(caster);
-
                 ModComponents.ENTITY.sync(caster);
             }
         }

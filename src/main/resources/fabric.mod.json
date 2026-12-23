@@ -34,13 +34,13 @@
 		"hatred.mixins.json"
 	],
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "~1.20.1",
-		"java": ">=17",
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=25",
 		"fabric-api": "*",
-		"cardinal-components-base": ">=5.2.3",
-		"cardinal-components-world": ">=5.2.3",
-		"cardinal-components-entity": ">=5.2.3"
+		"cardinal-components-base": ">=7.3.2",
+		"cardinal-components-world": ">=7.3.2",
+		"cardinal-components-entity": ">=7.3.2"
 	},
 	"custom": {
 		"loom:injected_interfaces": {

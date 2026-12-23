@@ -32,13 +32,10 @@ public abstract class EntityMixin implements EntityInjectionAccess {
     @Unique
     private static Entity idiot;
 
-    @Shadow public abstract World getWorld();
+    @Shadow public abstract World getEntityWorld();
 
-    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
-    private void hatred$invulnerability(
-            DamageSource damageSource,
-            CallbackInfoReturnable<Boolean> cir
-    ) {
+    @Inject(method = "isAlwaysInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    private void hatred$invulnerability(DamageSource damageSource, CallbackInfoReturnable<Boolean> cir) {
         Entity self = (Entity) (Object) this;
 
         if (!(self instanceof LivingEntity living)) {
@@ -121,12 +118,12 @@ public abstract class EntityMixin implements EntityInjectionAccess {
         idiot = entity;
     }
 
-    @ModifyVariable(method = "adjustMovementForCollisions(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Box;Lnet/minecraft/world/World;Ljava/util/List;)Lnet/minecraft/util/math/Vec3d;", at = @At(value = "INVOKE_ASSIGN", target = "Lcom/google/common/collect/ImmutableList$Builder;addAll(Ljava/lang/Iterable;)Lcom/google/common/collect/ImmutableList$Builder;", ordinal = 1))
+    @ModifyVariable(method = "findCollisionsForMovement", at = @At(value = "INVOKE_ASSIGN", target = "Lcom/google/common/collect/ImmutableList$Builder;addAll(Ljava/lang/Iterable;)Lcom/google/common/collect/ImmutableList$Builder;", ordinal = 1))
     private static ImmutableList.Builder<VoxelShape> hatred$collisions(ImmutableList.Builder<VoxelShape> original) {
         Map<RegistryKey<World>, Barrier> barriers = BarrierManager.getCurrentBarriers();
 
         barriers.forEach((worldRegistryKey, barrier) -> {
-            if(idiot.getWorld().getRegistryKey() == worldRegistryKey && barrier.blocks(idiot)) {
+            if(idiot.getEntityWorld().getRegistryKey() == worldRegistryKey && barrier.blocks(idiot)) {
                 original.add(barrier.shape());
             }
         });

@@ -5,7 +5,7 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.noise.PerlinNoiseSampler;
 import net.minecraft.util.math.random.Random;
-import net.minecraft.world.BlockView;
+import net.minecraft.world.World;
 import net.vinh.hatred.client.camera.ScreenshakeController;
 import net.vinh.hatred.mixin.accessor.CameraAccessor;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,7 +20,7 @@ public class CameraMixin {
     private static final PerlinNoiseSampler sampler = new PerlinNoiseSampler(Random.createLocal());
 
     @Inject(method = "update", at = @At("RETURN"))
-    private void hatred$shake(BlockView area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+    private void hatred$shake(World area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickProgress, CallbackInfo ci) {
         Camera self = (Camera)(Object) this;
         float strength = ScreenshakeController.getShakeStrength();
 
@@ -36,7 +36,7 @@ public class CameraMixin {
         float min = -strength * 2;
         float max = strength * 2;
         assert MinecraftClient.getInstance().world != null;
-        float sampled = (float) sampler.sample((MinecraftClient.getInstance().world.getTime() % 24000L + MinecraftClient.getInstance().getTickDelta())/strength, offset, 0) * 1.5f;
+        float sampled = (float) sampler.sample((MinecraftClient.getInstance().world.getTime() % 24000L + MinecraftClient.getInstance().getRenderTime()) / strength, offset, 0) * 1.5f;
         return min >= max ? min : sampled * max;
     }
 }

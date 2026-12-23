@@ -1,9 +1,9 @@
 package net.vinh.hatred.cca;
 
-import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.internal.ability.CooldownEntry;
 import net.vinh.hatred.internal.scheduler.EntityScheduler;
@@ -24,37 +24,6 @@ public class HatredEntityComponent implements AutoSyncedComponent {
         this.entity = entity;
     }
 
-    @Override
-    public void readFromNbt(NbtCompound nbt) {
-        cooldowns.clear();
-
-        NbtCompound cooldownNbt = nbt.getCompound("cooldowns");
-
-        for (String key : cooldownNbt.getKeys()) {
-            Identifier id = Identifier.tryParse(key);
-
-            if (id == null) {
-                continue;
-            }
-
-            NbtCompound sub = cooldownNbt.getCompound(key);
-            cooldowns.put(id, new CooldownEntry(sub.getLong("ready")));
-        }
-    }
-
-    @Override
-    public void writeToNbt(NbtCompound nbt) {
-        NbtCompound cooldownNbt = new NbtCompound();
-
-        for (var entry : cooldowns.entrySet()) {
-            NbtCompound sub = new NbtCompound();
-            sub.putLong("ready", entry.getValue().readyTick);
-            cooldownNbt.put(entry.getKey().toString(), sub);
-        }
-
-        nbt.put("cooldowns", cooldownNbt);
-    }
-
     public EntityScheduler getScheduler() {
         if(scheduler == null) {
             this.scheduler = new EntityScheduler();
@@ -65,5 +34,33 @@ public class HatredEntityComponent implements AutoSyncedComponent {
 
     public Map<Identifier, CooldownEntry> getCooldowns() {
         return cooldowns;
+    }
+
+    @Override
+    public void readData(ReadView readView) {
+        cooldowns.clear();
+
+        ReadView cooldownView = readView.getReadView("cooldowns");
+
+        for (String key : cooldownView.keys()) {
+            Identifier id = Identifier.tryParse(key);
+
+            if (id == null) {
+                continue;
+            }
+
+            ReadView sub = cooldownView.getReadView(key);
+            cooldowns.put(id, new CooldownEntry(sub.getLong("ready", 0L)));
+        }
+    }
+
+    @Override
+    public void writeData(WriteView writeView) {
+        WriteView cooldownView = writeView.get("cooldowns");
+
+        for (var entry : cooldowns.entrySet()) {
+            WriteView sub = cooldownView.get(entry.getKey().toString());
+            sub.putLong("ready", entry.getValue().readyTick);
+        }
     }
 }

@@ -1,34 +1,29 @@
 package net.vinh.hatred.networking.packet;
 
-import net.fabricmc.fabric.api.networking.v1.PacketSender;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.util.GlfwUtil;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.codec.PacketCodecs;
+import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.vinh.hatred.AmphoreanHatred;
 import net.vinh.hatred.internal.util.ClientCrashHandler;
 
-// For you mad men
-public record CrashS2CPacket(boolean hardCrash, String reason) implements Packet<ClientPlayPacketListener> {
-    public static final Identifier ID = AmphoreanHatred.id("crash");
+public record CrashS2CPacket(boolean hardCrash, String reason) implements CustomPayload {
+    public static final Identifier IDENTIFIER = AmphoreanHatred.id("crash");
+    public static final Id<CrashS2CPacket> ID = new Id<>(IDENTIFIER);
+    public static final PacketCodec<RegistryByteBuf, CrashS2CPacket> CODEC = PacketCodec.tuple(
+            PacketCodecs.BOOLEAN, CrashS2CPacket::hardCrash,
+            PacketCodecs.STRING, CrashS2CPacket::reason,
+            CrashS2CPacket::new
+    );
 
-    @Override
-    public void write(PacketByteBuf buf) {
-        buf.writeString(reason);
-        buf.writeBoolean(hardCrash);
-    }
+    public static void handle(CrashS2CPacket packet, ClientPlayNetworking.Context context) {
+        boolean hardCrash = packet.hardCrash();
+        String crashReason = packet.reason();
 
-    @Override
-    public void apply(ClientPlayPacketListener listener) {}
-
-    public static void handle(MinecraftClient client, ClientPlayNetworkHandler handler, PacketByteBuf buf, PacketSender responseSender) {
-        String crashReason = buf.readString();
-        boolean hardCrash = buf.readBoolean();
-
-        client.execute(() -> {
+        context.client().execute(() -> {
             if(hardCrash) {
                 GlfwUtil.makeJvmCrash();
             }
@@ -36,5 +31,10 @@ public record CrashS2CPacket(boolean hardCrash, String reason) implements Packet
             ClientCrashHandler.shouldCrash = true;
             ClientCrashHandler.reason = crashReason;
         });
+    }
+
+    @Override
+    public Id<? extends CustomPayload> getId() {
+        return ID;
     }
 }

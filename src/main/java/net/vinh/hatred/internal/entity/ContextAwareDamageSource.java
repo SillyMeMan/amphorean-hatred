@@ -25,8 +25,8 @@ public class ContextAwareDamageSource extends DamageSource {
     @Override
     public Text getDeathMessage(LivingEntity killed) {
         if(context.deathMessage() != null) {
-            if(context.addKilledDisplayNameToMsg()) {
-                return ((MutableText) killed.getDisplayName()).append(context.deathMessage());
+            if(context.addKilledNameToMsg()) {
+                return ((MutableText) killed.getName()).append(context.deathMessage());
             } else {
                 return context.deathMessage();
             }

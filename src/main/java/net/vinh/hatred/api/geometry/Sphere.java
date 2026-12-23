@@ -125,7 +125,7 @@ public final class Sphere {
 	// ----------------------------------------
 	public <T extends Entity> List<T> getEntities(Class<T> entityClass, World world, Predicate<Entity> filter) {
 		List<T> list = world.getEntitiesByType(TypeFilter.instanceOf(entityClass), toBox(), filter);
-		list.removeIf(e -> !contains(e.getPos()));
+		list.removeIf(e -> !contains(e.getEntityPos()));
 		return list;
 	}
 

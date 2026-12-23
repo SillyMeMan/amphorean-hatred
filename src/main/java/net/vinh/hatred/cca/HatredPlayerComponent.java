@@ -1,8 +1,9 @@
 package net.vinh.hatred.cca;
 
-import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.nbt.NbtCompound;
 
 public class HatredPlayerComponent implements AutoSyncedComponent {
     private final PlayerEntity player;
@@ -14,12 +15,12 @@ public class HatredPlayerComponent implements AutoSyncedComponent {
     }
 
     @Override
-    public void readFromNbt(NbtCompound nbtCompound) {
-        this.inventoryFrozen = nbtCompound.getBoolean("inventory_frozen");
+    public void readData(ReadView readView) {
+        this.inventoryFrozen = readView.getBoolean("inventory_frozen", false);
     }
 
     @Override
-    public void writeToNbt(NbtCompound nbtCompound) {
-        nbtCompound.putBoolean("inventory_frozen", this.inventoryFrozen);
+    public void writeData(WriteView writeView) {
+        writeView.putBoolean("inventory_frozen", this.inventoryFrozen);
     }
 }

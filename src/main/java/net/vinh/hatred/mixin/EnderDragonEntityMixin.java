@@ -18,7 +18,6 @@ public abstract class EnderDragonEntityMixin {
 
         if(component.movementFrozen) {
             self.setVelocity(Vec3d.ZERO);
-            self.velocityModified = true;
             ci.cancel();
         }
     }

@@ -50,7 +50,7 @@ public final class Cooldowns {
     }
 
     public static boolean isReady(Entity entity, Identifier ability) {
-        assert entity.getServer() != null;
+        assert entity.getEntityWorld().getServer() != null;
 
         HatredEntityComponent component = ModComponents.ENTITY.get(entity);
 
@@ -62,11 +62,11 @@ public final class Cooldowns {
 
         CooldownEntry entry = cooldowns.get(ability);
 
-        return entry == null || entry.readyTick <= entity.getServer().getTicks();
+        return entry == null || entry.readyTick <= entity.getEntityWorld().getServer().getTicks();
     }
 
     public static void setCooldown(Entity entity, Identifier ability, long cooldown) {
-        assert entity.getServer() != null;
+        assert entity.getEntityWorld().getServer() != null;
 
         Ability target = Objects.requireNonNull(
                 HatredRegistries.ABILITY.get(ability),
@@ -77,7 +77,7 @@ public final class Cooldowns {
 
         Map<Identifier, CooldownEntry> cooldowns = ModComponents.ENTITY.get(entity).getCooldowns();
 
-        long readyTick = entity.getServer().getTicks() + cooldown;
+        long readyTick = entity.getEntityWorld().getServer().getTicks() + cooldown;
 
         if (group == null) {
             setCooldownEntry(cooldowns, ability, readyTick);
