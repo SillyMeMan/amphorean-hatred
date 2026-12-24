@@ -28,6 +28,8 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     private boolean bypassesPureInvulnerability = false;
     private boolean bypassesTotems = false;
     private boolean bypassesCooldown = false;
+    private boolean bypassesScreenTilt = false;
+    private boolean bypassesHurtSound = false;
     private boolean alwaysDamageEnderDragons = false;
     private boolean neverDamageEnderDragons = false;
     private boolean nonFatal = false;
@@ -168,6 +170,26 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
     }
 
     /**
+     * Causes this damage to not tilt the target's screen.
+     *
+     * @return This builder instance for convenient method chaining.
+     */
+    public DamageContextBuilder bypassesScreenTilt() {
+        this.bypassesScreenTilt = true;
+        return this;
+    }
+
+    /**
+     * Causes this damage to not play the hurt sound.
+     *
+     * @return This builder instance for convenient method chaining.
+     */
+    public DamageContextBuilder bypassesHurtSound() {
+        this.bypassesHurtSound = true;
+        return this;
+    }
+
+    /**
      * Causes this damage to always take effect on {@link net.minecraft.entity.boss.dragon.EnderDragonEntity}.
      * If both this and {@link #neverDamageEnderDragons()} is enabled, it will default to if the damage type has the {@link net.minecraft.registry.tag.DamageTypeTags#ALWAYS_HURTS_ENDER_DRAGONS} tag or not
      *
@@ -226,6 +248,6 @@ public class DamageContextBuilder extends AbstractBuilder<DamageContext> {
 
     @Override
     public DamageContext build() {
-        return new DamageContext(type, deathMessage, attacker, directSource, armorEffectivenessMultiplier, bypassesArmor, bypassesAbsorption, bypassesShield, bypassesResistance, bypassesEnchantments, bypassesInvulnerability, bypassesPureInvulnerability, bypassesTotems, bypassesCooldown, alwaysDamageEnderDragons, neverDamageEnderDragons, nonFatal, trueDamage, addKilledDisplayNameToMsg, hitEffects, knockback);
+        return new DamageContext(type, deathMessage, attacker, directSource, armorEffectivenessMultiplier, bypassesArmor, bypassesAbsorption, bypassesShield, bypassesResistance, bypassesEnchantments, bypassesInvulnerability, bypassesPureInvulnerability, bypassesTotems, bypassesCooldown, bypassesScreenTilt, bypassesHurtSound, alwaysDamageEnderDragons, neverDamageEnderDragons, nonFatal, trueDamage, addKilledDisplayNameToMsg, hitEffects, knockback);
     }
 }

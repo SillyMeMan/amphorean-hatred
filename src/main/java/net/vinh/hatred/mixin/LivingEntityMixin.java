@@ -1,6 +1,8 @@
 package net.vinh.hatred.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.DamageUtil;
 import net.minecraft.entity.LivingEntity;
@@ -54,22 +56,40 @@ public abstract class LivingEntityMixin implements LivingEntityInjectionAccess {
         }
     }
 
-    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/effect/StatusEffect;)Z"))
-    private boolean hatred$bypassesResistance(LivingEntity self, StatusEffect effect, DamageSource source, float amount) {
+    @WrapOperation(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;hasStatusEffect(Lnet/minecraft/entity/effect/StatusEffect;)Z"))
+    private boolean hatred$bypassesResistance(LivingEntity self, StatusEffect effect, Operation<Boolean> original, DamageSource source, float amount) {
         if (effect == StatusEffects.RESISTANCE && source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesResistance()) {
             return false;
         }
 
-        return self.hasStatusEffect(effect);
+        return original.call(self, effect);
     }
 
-    @Redirect(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/enchantment/EnchantmentHelper;getProtectionAmount(Ljava/lang/Iterable;Lnet/minecraft/entity/damage/DamageSource;)I"))
-    private int hatred$bypassesEnchantments(Iterable<ItemStack> equipment, DamageSource source) {
+    @WrapOperation(method = "modifyAppliedDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/enchantment/EnchantmentHelper;getProtectionAmount(Ljava/lang/Iterable;Lnet/minecraft/entity/damage/DamageSource;)I"))
+    private int hatred$bypassesEnchantments(Iterable<ItemStack> equipment, DamageSource source, Operation<Integer> original) {
         if (source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesEnchantments()) {
             return 0;
         }
 
-        return EnchantmentHelper.getProtectionAmount(equipment, source);
+        return original.call(equipment, source);
+    }
+
+    @WrapOperation(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;tiltScreen(DD)V"))
+    private void hatred$bypassesScreenTilt(LivingEntity instance, double deltaX, double deltaZ, Operation<Void> original, DamageSource source, float amount) {
+        if(source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesScreenTilt()) {
+            return;
+        }
+
+        original.call(instance, deltaX, deltaZ);
+    }
+
+    @WrapOperation(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;playHurtSound(Lnet/minecraft/entity/damage/DamageSource;)V"))
+    private void hatred$bypassesScreenTilt(LivingEntity instance, DamageSource source, Operation<Void> original) {
+        if(source instanceof ContextAwareDamageSource ctx && ctx.context().bypassesScreenTilt()) {
+            return;
+        }
+
+        original.call(instance, source);
     }
 
     @Inject(method = "damage", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;onDeath(Lnet/minecraft/entity/damage/DamageSource;)V"), cancellable = true)
