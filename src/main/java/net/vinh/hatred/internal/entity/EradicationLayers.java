@@ -158,7 +158,7 @@ public final class EradicationLayers {
 
         builder.type(Utils.Conversion.getEntryFromKey(world, DamageTypes.INDIRECT_MAGIC));
         builder.deathMessage(deathMessage);
-        builder.addKilledDisplayNameToMsg();
+        builder.addKilledNameToMsg();
 
         builder.bypassesAbsorption();
         builder.bypassesShield();

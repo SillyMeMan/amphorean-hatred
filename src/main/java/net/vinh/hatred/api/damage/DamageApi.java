@@ -113,6 +113,8 @@ public final class DamageApi {
             target.getDataTracker().set(LivingEntityAccessor.hatred$accessHealth(), newHealth);
             target.emitGameEvent(GameEvent.ENTITY_DAMAGE);
 
+            if(!ctx.bypassesScreenTilt()) target.tiltScreen(0.0, 0.0);
+
             LivingEntityDamageEvents.TRUE_DAMAGE_TAKEN.invoker().onTrueDamageTaken(target, effectiveDamage);
         }
 
@@ -120,7 +122,7 @@ public final class DamageApi {
             if(!accessor.hatred$invokeTryUseDeathProtector(source)) {
                 target.onDeath(source);
             }
-        } else if (!inCooldown) {
+        } else if (!inCooldown && !ctx.bypassesHurtSound()) {
             accessor.hatred$invokePlayHurtSound(source);
         }
 

@@ -93,8 +93,8 @@ public abstract class PlayerEntityMixin implements PlayerEntityInjectionAccess {
                 contextBuilder.alwaysDamageEnderDragons();
             }
 
-            if(iChangeableDamageSource.addKilledDisplayNameToMsg()) {
-                contextBuilder.addKilledDisplayNameToMsg();
+            if(iChangeableDamageSource.addKilledNameToMsg()) {
+                contextBuilder.addKilledNameToMsg();
             }
 
             if(iChangeableDamageSource.hitEffects() != null) {

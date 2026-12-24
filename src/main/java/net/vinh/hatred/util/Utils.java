@@ -3,6 +3,7 @@ package net.vinh.hatred.util;
 import com.google.common.net.InetAddresses;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
@@ -59,6 +60,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 public final class Utils {
     private Utils() {
@@ -78,21 +80,34 @@ public final class Utils {
             return Registry.register(Registries.ATTRIBUTE, id, attribute);
         }
 
-        public static <T extends Item> T item(Identifier id, T item) {
+        public static <T extends Item> T item(Identifier id, Function<Item.Settings, T> itemFactory, Item.Settings settings) {
+            RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, id);
+            T item = itemFactory.apply(settings.registryKey(key));
             return Registry.register(Registries.ITEM, id, item);
         }
 
-        public static <T extends Block> T blockWithItem(Identifier id, T block, @Nullable Item.Settings settings) {
-            Registry.register(Registries.ITEM, id, new BlockItem(block, settings != null ? settings : new Item.Settings()));
-            return block(id, block);
+        public static <T extends Block> T blockWithItem(Identifier id, Function<AbstractBlock.Settings, T> factory, AbstractBlock.Settings blockSettings, @Nullable Item.Settings itemSettings) {
+            T block = block(id, factory, blockSettings);
+
+            RegistryKey<Item> itemKey = RegistryKey.of(RegistryKeys.ITEM, id);
+
+            Registry.register(
+                    Registries.ITEM,
+                    id,
+                    new BlockItem(block, (itemSettings != null ? itemSettings : new Item.Settings()).registryKey(itemKey))
+            );
+
+            return block;
         }
 
-        public static <T extends Block> T block(Identifier id, T block) {
+        public static <T extends Block> T block(Identifier id, Function<AbstractBlock.Settings, T> blockFactory, AbstractBlock.Settings settings) {
+            RegistryKey<Block> key = RegistryKey.of(RegistryKeys.BLOCK, id);
+            T block = blockFactory.apply(settings.registryKey(key));
             return Registry.register(Registries.BLOCK, id, block);
         }
 
-        public static <T extends BlockEntity> BlockEntityType<T> blockEntity(Identifier id, FabricBlockEntityTypeBuilder.Factory<@NotNull T> factory, Block... blocks) {
-            return Registry.register(Registries.BLOCK_ENTITY_TYPE, id, FabricBlockEntityTypeBuilder.create(factory, blocks).build());
+        public static <T extends BlockEntity> BlockEntityType<T> blockEntity(Identifier id, FabricBlockEntityTypeBuilder<@NotNull T> factory) {
+            return Registry.register(Registries.BLOCK_ENTITY_TYPE, id, factory.build());
         }
 
         public static <T extends Fluid> T fluid(Identifier id, T fluid) {

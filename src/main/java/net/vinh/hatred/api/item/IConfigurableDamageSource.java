@@ -28,7 +28,7 @@ public interface IConfigurableDamageSource {
     @Nullable List<StatusEffectInstance> hitEffects();
     @Nullable Vec3d knockback();
 
-    default boolean addKilledDisplayNameToMsg() {
+    default boolean addKilledNameToMsg() {
         return false;
     }
 
